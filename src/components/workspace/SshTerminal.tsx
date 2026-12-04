@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import { WebglAddon } from '@xterm/addon-webgl';
 import { listen } from '@tauri-apps/api/event';
 import {
   FolderUp,
@@ -467,6 +468,24 @@ export const SshTerminal: React.FC<Props> = ({ session, isActive, splitLayout = 
       };
     }
   }, [session.sessionId, triggerFitAndResize]);
+
+  useEffect(() => {
+    const term = termRef.current;
+    if (!isActive || !term) return;
+
+    // Hidden tabs keep their terminal buffer without using a WebGL context.
+    let renderer: WebglAddon | undefined;
+    try {
+      renderer = new WebglAddon();
+      renderer.onContextLoss(() => renderer?.dispose());
+      term.loadAddon(renderer);
+    } catch {
+      // WebGL can be unavailable or disabled. xterm keeps its default renderer.
+      renderer?.dispose();
+      return;
+    }
+    return () => renderer?.dispose();
+  }, [isActive, session.sessionId]);
 
   // Scrollback size changed in the settings – applied to the open terminal
   useEffect(() => {
