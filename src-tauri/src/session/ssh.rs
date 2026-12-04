@@ -631,7 +631,10 @@ fn run_ssh_worker(
 
         // 5. Main bidirectional loop
         let mut last_keepalive = std::time::Instant::now();
-        let mut buffer = [0u8; 4096];
+        // Reduce the number of webview events during bulk terminal output. A channel read
+        // returns as soon as bytes are available, so interactive replies still go through
+        // immediately without waiting for the buffer to fill.
+        let mut buffer = [0u8; 64 * 1024];
         // Bytes of a UTF-8 character split between two reads (e.g. "ż" = 2 bytes)
         let mut utf8_pending: Vec<u8> = Vec::new();
         // Input not yet accepted by the channel (large paste, full window, slow link). Kept
